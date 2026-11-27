@@ -1,0 +1,62 @@
+# Laboratório de DHCP: 4 PCs, 1 switch 2960 e 1 servidor DHCP.
+# Rodar com: java -jar ptctl.jar lab-dhcp.ptc  (Packet Tracer aberto, área de trabalho vazia)
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+
+# 1) Dispositivos
+$n = $lw.addDevice("SWITCH", "2960-24TT", 400.0, 200.0)
+network().getDevice($n).setName("Switch0")
+$n = $lw.addDevice("SERVER", "Server-PT", 400.0, 60.0)
+network().getDevice($n).setName("Server0")
+$n = $lw.addDevice("PC", "PC-PT", 160.0, 360.0)
+network().getDevice($n).setName("PC0")
+$n = $lw.addDevice("PC", "PC-PT", 320.0, 360.0)
+network().getDevice($n).setName("PC1")
+$n = $lw.addDevice("PC", "PC-PT", 480.0, 360.0)
+network().getDevice($n).setName("PC2")
+$n = $lw.addDevice("PC", "PC-PT", 640.0, 360.0)
+network().getDevice($n).setName("PC3")
+
+# 2) Cabos diretos (o servidor na Fa0/24)
+$lw.createLink("Server0", "FastEthernet0", "Switch0", "FastEthernet0/24", "ETHERNET_STRAIGHT")
+$lw.createLink("PC0", "FastEthernet0", "Switch0", "FastEthernet0/1", "ETHERNET_STRAIGHT")
+$lw.createLink("PC1", "FastEthernet0", "Switch0", "FastEthernet0/2", "ETHERNET_STRAIGHT")
+$lw.createLink("PC2", "FastEthernet0", "Switch0", "FastEthernet0/3", "ETHERNET_STRAIGHT")
+$lw.createLink("PC3", "FastEthernet0", "Switch0", "FastEthernet0/4", "ETHERNET_STRAIGHT")
+
+# 3) IP fixo do servidor
+$sp = network().getDevice("Server0").getPort("FastEthernet0")
+$sp.setDhcpClientFlag(false)
+$sp.setIpSubnetMask("192.168.1.10", "255.255.255.0")
+$sp.setDefaultGateway("192.168.1.1")
+$sp.setDnsServerIp("192.168.1.10")
+
+# 4) Serviço DHCP do servidor (pool padrão serverPool)
+$dh = network().getDevice("Server0").getProcess("DhcpServerMainProcess").getDhcpServerProcessByPortName("FastEthernet0")
+$pool = $dh.getPool("serverPool")
+$pool.setNetworkMask("192.168.1.0", "255.255.255.0")
+$pool.setDefaultRouter("192.168.1.1")
+$pool.setDnsServerIp("192.168.1.10")
+$pool.setStartIp("192.168.1.100")
+$pool.setEndIp("192.168.1.149")
+$pool.setMaxUsers(50)
+$dh.setEnable(true)
+
+# 5) PCs em DHCP; o pedido só sai depois que as portas do switch ficam verdes (~30 s)
+network().getDevice("PC0").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("PC1").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("PC2").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("PC3").getPort("FastEthernet0").setDhcpClientFlag(true)
+sleep 40000
+network().getDevice("PC0").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("PC1").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("PC2").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("PC3").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+# o servidor responde em alguns segundos; espere antes de conferir
+sleep 20000
+
+# 6) Conferência
+network().getDevice("PC0").getPort("FastEthernet0").getIpAddress()
+network().getDevice("PC1").getPort("FastEthernet0").getIpAddress()
+network().getDevice("PC2").getPort("FastEthernet0").getIpAddress()
+network().getDevice("PC3").getPort("FastEthernet0").getIpAddress()
+term 9000 network().getDevice("PC0").getCommandPrompt() :: ping 192.168.1.10
