@@ -4,6 +4,11 @@ Controlador do **Cisco Packet Tracer** pela IPC: um ExApp em Java que se conecta
 
 Testado no Packet Tracer 9.0.1 (Windows 10 e 11) com o JDK 21.
 
+Posts no cod3x.net:
+
+- [PT Controle: como controlar o Cisco Packet Tracer por programa, com a IPC e um ExApp em Java](https://cod3x.net/packet-tracer-ipc-pt-controle/)
+- [Laboratório de DHCP no Packet Tracer montado por script](https://cod3x.net/packet-tracer-laboratorio-dhcp-por-script/)
+
 ## Conteúdo
 
 | Arquivo | Para que serve |
